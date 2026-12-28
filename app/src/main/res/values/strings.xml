@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoFlow Assistant</string>
+    <string name="accessibility_service_description">Đọc cấu trúc giao diện và thực hiện thao tác chạm/vuốt tự động theo kịch bản kiểm thử mà bạn cấu hình trong AutoFlow Assistant.</string>
+    <string name="notification_channel_name">Bảng điều khiển nổi AutoFlow</string>
+    <string name="notification_channel_desc">Giữ nút điều khiển nổi hoạt động trên màn hình khi chạy kịch bản tự động hóa.</string>
+    <string name="notification_title">AutoFlow Assistant đang chạy</string>
+    <string name="notification_text">Chạm để mở ứng dụng hoặc dùng nút nổi để điều khiển.</string>
+</resources>

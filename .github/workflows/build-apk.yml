@@ -1,0 +1,70 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Ensure Android SDK 34 is installed
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ ! -d "$SDK_ROOT/platforms/android-34" ] || [ ! -d "$SDK_ROOT/build-tools/34.0.0" ]; then
+            set +o pipefail
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+            set -o pipefail
+          fi
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run unit tests & build Debug APK
+        run: gradle testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk AutoFlowAssistant-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoFlowAssistant-debug-apk
+          path: AutoFlowAssistant-debug.apk
+
+      - name: Publish APK to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          NOTES="APK Debug build tự động từ GitHub Actions (commit ${GITHUB_SHA::7}). Cài trực tiếp lên Android 8.0+ (API 26+)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" AutoFlowAssistant-debug.apk --clobber
+            gh release edit "$TAG" --title "AutoFlow Assistant (${TAG})" --notes "$NOTES"
+          else
+            gh release create "$TAG" AutoFlowAssistant-debug.apk \
+              --target "$GITHUB_SHA" \
+              --title "AutoFlow Assistant (${TAG})" \
+              --notes "$NOTES"
+          fi
